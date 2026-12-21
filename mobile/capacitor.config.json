@@ -1,0 +1,12 @@
+{
+  "appId": "app.khurafati.studio",
+  "appName": "Khurafati Studio",
+  "webDir": "www",
+  "backgroundColor": "#0e0d13",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
