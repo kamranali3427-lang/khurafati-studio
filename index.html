@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Khurafati Studio</title>
+<meta name="claude:search" content="Khurafati Studio is a free browser studio for making short AI-style videos, images and voices, in the manner of Higgsfield. Pick a tool tab to turn a prompt or a photo into a clip with cinematic camera moves (dolly, orbit, crash zoom, whip pan) or real AI motion, generate stills, keep reusable characters, change a voice recording with effects, and use ElevenLabs for text to speech, voice changing and sound effects, then put the voice on a video. Dark film-set look with slate labels, timecode and take numbers. It installs on a phone as an app. Demo scenes work offline; AI video, Live AI and ElevenLabs need a hosted copy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Plan: a film-set control room. Ink-violet darkness, one tungsten-orange accent, slate-board mono labels.
+     Layout: slim tool rail on the left, controls panel + viewfinder stage in the main area. */
+  :root{
+    --ink:#0e0d13; --rail:#0a0a0f; --panel:#17161e; --panel-2:#201f29; --line:#2d2b38;
+    --text:#efecf5; --mute:#9d99ab; --tungsten:#ff8a3d; --tungsten-ink:#1c0d02;
+    --ok:#62d18f; --err:#ff7070;
+    --display:'Syne',system-ui,sans-serif; --body:'Figtree',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+    color-scheme:dark;
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<meta name="theme-color" content="#0e0d13">
+<meta name="description" content="Khurafati Studio: free AI video, image and voice studio that installs on your phone.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Khurafati">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Tools">
+    <a class="brand" href="#video" aria-label="Khurafati Studio home"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Khurafati</span><small class="brand-sub">STUDIO</small></a>
+    <ul class="tabs">
+      <li><a href="#video" data-tab="video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span>Text to video</span></a></li>
+      <li><a href="#camera" data-tab="camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Camera moves</span></a></li>
+      <li><a href="#image" data-tab="image"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>Text to image</span></a></li>
+      <li><a href="#characters" data-tab="characters"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg><span>Characters</span></a></li>
+      <li><a href="#voice" data-tab="voice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span>Voice lab</span></a></li>
+      <li><a href="#takes" data-tab="takes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Takes</span><b id="takes-count" class="count" hidden>0</b></a></li>
+    </ul>
+    <button class="mode-btn" id="mode-btn" type="button" aria-expanded="false" aria-controls="mode-note"><i aria-hidden="true"></i><span id="mode-label">Demo mode</span></button>
+  </nav>
+
+  <main class="main">
+    <div class="install-bar" id="install-bar" hidden>
+      <span id="install-text">Install Khurafati Studio on your phone as an app.</span>
+      <span class="install-acts"><button class="btn sm primary" type="button" id="install-go">Install</button><button class="btn sm" type="button" id="install-x">Not now</button></span>
+    </div>
+    <div class="note" id="mode-note" hidden>
+      <p><strong>Free, no sign-up, no credits.</strong> Camera moves are rendered frame by frame and recorded to video in your browser, the voice lab reshapes your audio on your device, and characters stay in this browser.</p>
+      <p><strong>Demo</strong> scenes are drawn from keywords in your prompt and work offline. <strong>Live AI</strong> asks the free anonymous Pollinations and AI Horde image services for a real generated picture, then films it with your camera move. It only works when Khurafati Studio is opened from your own hosted copy or localhost, not inside Claude's preview. Your prompt is sent to those services, and their free queue can take a minute or more.</p>
+      <p><strong>AI video</strong> asks free public Hugging Face Spaces (LTX-Video and Wan 2.2) for real generated motion, text to video and photo to video. The free daily GPU time is limited, a clip takes one to three minutes, and your prompt and photo are sent to Hugging Face. It needs the same hosted copy or localhost as Live AI.</p>
+      <p><strong>ElevenLabs</strong> (Voice lab) makes real AI voices, changes a recording into another voice and creates sound effects with your own free ElevenLabs key. The key stays in this browser. The free plan is 10,000 credits a month, for non-commercial use with credit to ElevenLabs.</p>
+    </div>
+
+    <!-- TEXT TO VIDEO -->
+    <section class="view" id="view-video" data-view="video" hidden>
+      <div class="split">
+        <form class="panel controls" id="vid-form">
+          <header class="view-head"><h1>Text to video</h1><p>Describe a scene, choose a camera move, get a clip.</p></header>
+          <label class="field" for="vid-prompt"><span class="lab">Prompt</span>
+            <textarea id="vid-prompt" rows="4" maxlength="400">A lone traveller crossing neon desert dunes at dusk, dust drifting in the warm light</textarea></label>
+          <div class="chips" id="vid-ideas" role="group" aria-label="Prompt ideas"></div>
+          <label class="field" for="vid-char"><span class="lab">Character</span><select id="vid-char"></select></label>
+          <label class="field vid-cam-only" for="vid-cam"><span class="lab">Camera move</span><select id="vid-cam"></select></label>
+          <div class="field"><span class="lab">Format</span><div class="seg" data-name="vid-aspect" data-options="9:16,16:9,1:1" data-value="9:16"></div></div>
+          <div class="field"><span class="lab">Length</span><div class="seg" data-name="vid-len" data-options="3,5,8" data-suffix="s" data-value="5"></div></div>
+          <label class="field vid-cam-only" for="vid-look"><span class="lab">Look</span><select id="vid-look"></select></label>
+          <div class="field"><span class="lab">Engine</span><div class="seg" data-name="vid-engine" data-options="Demo,Live AI,AI video" data-value="Demo"></div></div>
+          <div class="ai-box" id="vid-ai" hidden>
+            <p class="fine">AI video makes real motion from your prompt with LTX-Video on a free Hugging Face GPU. Pick a character above to animate that photo instead. Clips are 2 to 5 seconds and take one to three minutes. Your prompt and photo go to a public Hugging Face Space.</p>
+            <details class="hf-box"><summary>Zyada free GPU time chahiye? (optional)</summary>
+              <p class="fine">Free Hugging Face account banao, huggingface.co/settings/tokens se "Read" token copy karke yahan daalo. Bina login ke daily GPU time kam milta hai. Token sirf is browser mein rehta hai aur sirf hf.space ko jaata hai.</p>
+              <input type="password" class="hf-token" placeholder="hf_..." autocomplete="off" spellcheck="false"></details>
+          </div>
+          <button class="btn primary wide" id="vid-go" type="submit">Generate video</button>
+          <p class="fine" id="vid-hint">Recording runs in real time, so a 5 second clip takes about 5 seconds. Live AI adds the wait for the free image queue. AI video makes real motion but is slower and has a daily free limit.</p>
+        </form>
+        <div class="stage" id="vid-stage">
+          <div class="frame">
+            <canvas></canvas><video playsinline muted loop hidden></video>
+            <div class="hud tl"><span class="rec" hidden>REC</span><span class="tc">00:00:00</span></div>
+            <div class="hud tr tag"></div>
+            <i class="cr c1"></i><i class="cr c2"></i><i class="cr c3"></i><i class="cr c4"></i>
+            <div class="busy" hidden><div class="bar"><i></i></div><span class="busy-text"></span></div>
+          </div>
+          <div class="transport">
+            <button class="btn icon btn-play" type="button" aria-label="Pause preview"><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+            <input class="scrub" id="vid-scrub" type="range" min="0" max="1000" value="0" aria-label="Scrub the camera move">
+            <button class="btn btn-back" type="button" hidden>Back to preview</button>
+            <button class="btn primary btn-dl" type="button" hidden>Download</button>
+          </div>
+          <p class="fine stage-note">Preview shows an example scene until you generate.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAMERA MOVES -->
+    <section class="view" id="view-camera" data-view="camera" hidden>
+      <div class="split">
+        <form class="panel controls" id="cam-form">
+          <header class="view-head"><h1>Camera moves</h1><p>Give any photo a cinematic move and record it as video, or let free AI make it really move.</p></header>
+          <div class="field"><span class="lab">Motion engine</span><div class="seg" data-name="cam-mode" data-options="Camera move,AI video" data-value="Camera move"></div></div>
+          <div class="ai-box" id="cam-ai" hidden>
+            <label class="field" for="cam-ai-prompt"><span class="lab">What should move?</span>
+              <textarea id="cam-ai-prompt" rows="3" maxlength="300" placeholder="e.g. clouds drift slowly, hair blows in the wind, gentle push-in"></textarea></label>
+            <div class="field"><span class="lab">AI model</span><div class="seg" data-name="cam-model" data-options="Fast,Quality" data-value="Fast"></div></div>
+            <p class="fine">Fast is LTX-Video, Quality is Wan 2.2 (slower, usually sharper). Both run on free Hugging Face GPUs. Clips are 2 to 5 seconds and take one to three minutes. Your photo goes to a public Hugging Face Space, so skip private photos. If you pick a camera move below, it is added to the prompt as a hint.</p>
+            <details class="hf-box"><summary>Zyada free GPU time chahiye? (optional)</summary>
+              <p class="fine">Free Hugging Face account banao, huggingface.co/settings/tokens se "Read" token copy karke yahan daalo. Bina login ke daily GPU time kam milta hai. Token sirf is browser mein rehta hai aur sirf hf.space ko jaata hai.</p>
+              <input type="password" class="hf-token" placeholder="hf_..." autocomplete="off" spellcheck="false"></details>
+          </div>
+          <div class="field"><span class="lab">Source image</span>
+            <div class="drop" id="cam-drop">
+              <input type="file" id="cam-file" accept="image/*" class="sr-only">
+              <label for="cam-file" class="btn">Choose photo</label>
+              <button class="btn" type="button" id="cam-sample">Sample scene</button>
+              <span class="fine" id="cam-src-name">Sample scene loaded. You can also drop a photo here.</span>
+            </div></div>
+          <label class="field" for="cam-char"><span class="lab">Or start from a character</span><select id="cam-char"></select></label>
+          <fieldset class="field"><legend class="lab">Camera move</legend><div class="cam-grid" id="cam-grid"></div></fieldset>
+          <label class="field cam-only" for="cam-intensity"><span class="lab">Intensity <output id="cam-int-out">100%</output></span><input type="range" id="cam-intensity" min="40" max="160" value="100"></label>
+          <div class="field"><span class="lab">Format</span><div class="seg" data-name="cam-aspect" data-options="9:16,16:9,1:1,3:4" data-value="9:16"></div></div>
+          <div class="field"><span class="lab">Length</span><div class="seg" data-name="cam-len" data-options="3,5,8" data-suffix="s" data-value="5"></div></div>
+          <div class="two cam-only">
+            <label class="field" for="cam-look"><span class="lab">Look</span><select id="cam-look"></select></label>
+            <label class="field" for="cam-ease"><span class="lab">Easing</span><select id="cam-ease"><option value="smooth">Smooth</option><option value="linear">Linear</option></select></label>
+          </div>
+          <button class="btn primary wide" id="cam-go" type="submit">Render video</button>
+        </form>
+        <div class="stage" id="cam-stage">
+          <div class="frame">
+            <canvas></canvas><video playsinline muted loop hidden></video>
+            <div class="hud tl"><span class="rec" hidden>REC</span><span class="tc">00:00:00</span></div>
+            <div class="hud tr tag"></div>
+            <i class="cr c1"></i><i class="cr c2"></i><i class="cr c3"></i><i class="cr c4"></i>
+            <div class="busy" hidden><div class="bar"><i></i></div><span class="busy-text"></span></div>
+          </div>
+          <div class="transport">
+            <button class="btn icon btn-play" type="button" aria-label="Pause preview"><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+            <input class="scrub" id="cam-scrub" type="range" min="0" max="1000" value="0" aria-label="Scrub the camera move">
+            <button class="btn btn-back" type="button" hidden>Back to preview</button>
+            <button class="btn primary btn-dl" type="button" hidden>Download</button>
+          </div>
+          <p class="fine stage-note">Camera moves pan and zoom within the photo. Depth is not estimated, so orbit is an approximation.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEXT TO IMAGE -->
+    <section class="view" id="view-image" data-view="image" hidden>
+      <div class="split">
+        <form class="panel controls" id="img-form">
+          <header class="view-head"><h1>Text to image</h1><p>Four variations per prompt. Send any of them to Camera moves.</p></header>
+          <label class="field" for="img-prompt"><span class="lab">Prompt</span>
+            <textarea id="img-prompt" rows="4" maxlength="400">Snow mountains under a starry night sky, a quiet frozen lake below</textarea></label>
+          <div class="chips" id="img-ideas" role="group" aria-label="Prompt ideas"></div>
+          <label class="field" for="img-char"><span class="lab">Character</span><select id="img-char"></select></label>
+          <div class="field"><span class="lab">Format</span><div class="seg" data-name="img-aspect" data-options="1:1,3:4,16:9,9:16" data-value="3:4"></div></div>
+          <label class="field" for="img-style"><span class="lab">Style</span>
+            <select id="img-style"><option value="cinematic">Cinematic</option><option value="dreamy">Dreamy</option><option value="vivid">Vivid</option><option value="noir">Noir</option><option value="">None</option></select></label>
+          <div class="field"><span class="lab">Scene engine</span><div class="seg" data-name="img-engine" data-options="Demo,Live AI" data-value="Demo"></div></div>
+          <button class="btn primary wide" id="img-go" type="submit">Generate 4 images</button>
+        </form>
+        <div class="gallery-wrap">
+          <div class="gallery" id="img-gallery" aria-live="polite"></div>
+          <p class="fine" id="img-hint">Demo stills are drawn from prompt keywords: sea, city, forest, desert, snow, space and moods like night, sunset, storm, neon. Live AI makes real pictures, but the free queue is slow (often a minute or more per image) and the pictures are small.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHARACTERS -->
+    <section class="view" id="view-characters" data-view="characters" hidden>
+      <div class="split">
+        <form class="panel controls" id="chr-form">
+          <header class="view-head"><h1>Characters</h1><p>Save a face once, then place it in any scene.</p></header>
+          <label class="field" for="chr-name"><span class="lab">Name</span><input type="text" id="chr-name" maxlength="24" placeholder="Nova"></label>
+          <div class="field"><span class="lab">Reference photo</span>
+            <input type="file" id="chr-file" accept="image/*" class="sr-only">
+            <label for="chr-file" class="btn">Choose photo</label>
+            <div class="chr-preview" id="chr-preview"><span class="fine">A clear, front-facing photo works best.</span></div></div>
+          <button class="btn primary wide" id="chr-save" type="submit">Save character</button>
+          <p class="fine">Characters are stored in this browser only. In demo mode the photo is placed into the scene as a soft-edged portrait. A live model would use it as an identity reference.</p>
+        </form>
+        <div class="chr-grid" id="chr-grid"></div>
+      </div>
+    </section>
+
+    <!-- VOICE LAB -->
+    <section class="view" id="view-voice" data-view="voice" hidden>
+      <div class="split">
+        <div class="panel controls">
+          <header class="view-head"><h1>Voice lab</h1><p>Reshape a recording on your device, or use ElevenLabs for real AI voices.</p></header>
+          <div class="field"><span class="lab">Engine</span><div class="seg" data-name="vo-mode" data-options="Effects,ElevenLabs" data-value="Effects"></div></div>
+          <div class="field" id="vo-source"><span class="lab">Source</span>
+            <div class="drop">
+              <input type="file" id="vo-file" accept="audio/*,video/*" class="sr-only">
+              <label for="vo-file" class="btn">Upload audio</label>
+              <button class="btn" type="button" id="vo-rec">Record</button>
+              <button class="btn" type="button" id="vo-sample">Sample vowels</button>
+            </div>
+            <span class="fine" id="vo-src-label">Sample vowels loaded. Upload a voice note or video to use your own.</span></div>
+
+          <div id="vo-fx">
+            <div class="field"><span class="lab">Voice</span><div class="presets" id="vo-presets" role="group" aria-label="Voice presets"></div></div>
+            <div class="field sliders">
+              <span class="lab">Fine tune</span>
+              <label class="slider" for="vo-semi"><span>Pitch <output id="vo-semi-out">0</output> st</span><input type="range" id="vo-semi" min="-12" max="12" step="1" value="0"></label>
+              <label class="slider" for="vo-vib"><span>Warble</span><input type="range" id="vo-vib" min="0" max="100" value="0"></label>
+              <label class="slider" for="vo-ring"><span>Robot</span><input type="range" id="vo-ring" min="0" max="100" value="0"></label>
+              <label class="slider" for="vo-echo"><span>Echo</span><input type="range" id="vo-echo" min="0" max="100" value="0"></label>
+              <label class="slider" for="vo-drive"><span>Grit</span><input type="range" id="vo-drive" min="0" max="100" value="0"></label>
+              <label class="slider" for="vo-whisper"><span>Whisper</span><input type="range" id="vo-whisper" min="0" max="100" value="0"></label>
+              <label class="check" for="vo-band"><input type="checkbox" id="vo-band"> Narrow phone band</label>
+            </div>
+          </div>
+
+          <div id="vo-el" hidden>
+            <div class="ai-box">
+              <label class="field" for="el-key"><span class="lab">ElevenLabs API key</span>
+                <input type="password" id="el-key" autocomplete="off" spellcheck="false" placeholder="Paste your ElevenLabs key"></label>
+              <div class="row tight"><button class="btn" type="button" id="el-connect">Connect</button><span class="fine" id="el-status">Not connected yet.</span></div>
+              <details class="hf-box"><summary>Key kahan se milegi? (free)</summary>
+                <p class="fine">elevenlabs.io par free account banao, phir Developers, API Keys, Create. Key banate waqt Text to Speech, Voices (read), Models (read), Sound Effects aur Voice Changer ki permissions on rakho. Key sirf is browser mein save hoti hai aur sirf api.elevenlabs.io ko jati hai.</p>
+                <p class="fine">Free plan: 10,000 credits har mahine. Sirf non-commercial use, aur banayi hui awaaz share karte waqt ElevenLabs ka credit dena hota hai. Library ki kuch voices free plan par API se nahi chalti, premade voices chalti hain.</p></details>
+            </div>
+            <div class="field"><span class="lab">What should it make?</span><div class="seg" data-name="el-mode" data-options="Text to speech,Voice changer,Sound effect" data-value="Text to speech"></div></div>
+            <div id="el-voice-row" class="field"><span class="lab">Voice</span>
+              <div class="row tight"><select id="el-voice" aria-label="ElevenLabs voice"><option value="">Connect to load voices</option></select><button class="btn" type="button" id="el-preview" disabled>Preview</button></div></div>
+
+            <div id="el-pane-tts">
+              <label class="field" for="el-model"><span class="lab">Model</span><select id="el-model"><option value="eleven_multilingual_v2">Multilingual v2</option></select></label>
+              <label class="field" for="el-text"><span class="lab">Text (Hindi, English and more)</span>
+                <textarea id="el-text" rows="5" maxlength="2500" placeholder="Jo bolwana hai wo yahan likho">Namaste dosto, aaj hum seekhenge ki trading mein sabse pehle kya dekhna chahiye.</textarea></label>
+              <span class="fine" id="el-count">0 characters</span>
+              <div class="field sliders">
+                <label class="slider" for="el-stab"><span>Stability <output id="el-stab-out">50</output>%</span><input type="range" id="el-stab" min="0" max="100" value="50"></label>
+                <label class="slider" for="el-sim"><span>Similarity <output id="el-sim-out">75</output>%</span><input type="range" id="el-sim" min="0" max="100" value="75"></label>
+              </div>
+              <button class="btn primary" type="button" id="el-go-tts">Make voice</button>
+            </div>
+
+            <div id="el-pane-sts" hidden>
+              <label class="field" for="el-sts-model"><span class="lab">Model</span><select id="el-sts-model"><option value="eleven_multilingual_sts_v2">Multilingual STS v2</option></select></label>
+              <label class="check" for="el-noise"><input type="checkbox" id="el-noise"> Remove background noise</label>
+              <p class="fine">The Source above (upload or record, up to 90 seconds) is spoken again in the voice you picked. Your timing and emotion are kept.</p>
+              <button class="btn primary" type="button" id="el-go-sts">Change voice</button>
+            </div>
+
+            <div id="el-pane-sfx" hidden>
+              <label class="field" for="el-sfx-text"><span class="lab">Describe the sound</span>
+                <textarea id="el-sfx-text" rows="3" maxlength="450" placeholder="e.g. thunder rolling over a quiet desert">Cinematic whoosh with a deep bass hit</textarea></label>
+              <div class="field sliders">
+                <label class="slider" for="el-sfx-len"><span>Length <output id="el-sfx-len-out">4</output> s</span><input type="range" id="el-sfx-len" min="0.5" max="15" step="0.5" value="4"></label>
+                <label class="check" for="el-sfx-auto"><input type="checkbox" id="el-sfx-auto"> Let ElevenLabs pick the length</label>
+                <label class="slider" for="el-sfx-inf"><span>Follow the text <output id="el-sfx-inf-out">30</output>%</span><input type="range" id="el-sfx-inf" min="0" max="100" value="30"></label>
+              </div>
+              <button class="btn primary" type="button" id="el-go-sfx">Make sound</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="vo-out" id="vo-out-fx">
+          <div class="panel wave-card"><div class="wave-head"><span class="lab">Original</span><span class="mono" id="vo-in-len"></span></div>
+            <canvas id="vo-wave-in" height="90"></canvas><audio id="vo-audio-in" controls></audio></div>
+          <div class="panel wave-card accent"><div class="wave-head"><span class="lab">Changed</span><span class="mono" id="vo-out-len"></span></div>
+            <canvas id="vo-wave-out" height="90"></canvas><audio id="vo-audio-out" controls></audio>
+            <div class="row"><button class="btn primary" type="button" id="vo-mp3">Download MP3</button><button class="btn" type="button" id="vo-keep">Keep in takes</button></div></div>
+        </div>
+
+        <div class="vo-out" id="vo-out-el" hidden>
+          <div class="panel wave-card accent" id="el-result"><div class="wave-head"><span class="lab">ElevenLabs result</span><span class="mono" id="el-res-meta">Nothing yet</span></div>
+            <audio id="el-audio" controls></audio>
+            <div class="row"><button class="btn primary" type="button" id="el-dl" disabled>Download MP3</button><button class="btn" type="button" id="el-keep" disabled>Keep in takes</button></div></div>
+          <div class="panel mix-card" id="mix-card">
+            <h2>Voice on video</h2>
+            <p class="fine">Put a voice or sound on one of your video takes. The video is recorded again in real time with the audio, so keep this screen open until it finishes.</p>
+            <label class="field" for="mix-video"><span class="lab">Video take</span><select id="mix-video"></select></label>
+            <label class="field" for="mix-audio"><span class="lab">Audio</span><select id="mix-audio"></select></label>
+            <label class="field" for="mix-fit"><span class="lab">If the audio is longer than the clip</span><select id="mix-fit"><option value="loop">Loop the clip</option><option value="freeze">Freeze the last frame</option></select></label>
+            <div class="row"><button class="btn primary" type="button" id="mix-go">Add voice to video</button><button class="btn" type="button" id="mix-cancel" hidden>Cancel</button></div>
+            <span class="fine" id="mix-status"></span>
+            <video id="mix-preview" class="take-media" controls playsinline hidden></video>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAKES -->
+    <section class="view" id="view-takes" data-view="takes" hidden>
+      <header class="view-head wide-head"><h1>Takes</h1><p>Everything you make this session. Takes are not saved after you close the page, so download what you want to keep.</p></header>
+      <div class="takes" id="takes-grid"></div>
+      <p class="empty" id="takes-empty">No takes yet. Generate a video, image or voice and it lands here with a take number.</p>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js" integrity="sha256-FdKF4lh7O9v9GKaN5s4HzAdPdICoLDgV2i3Bw0jsbfQ=" crossorigin="anonymous"></script>
+<script src="scene.js"></script>
+<script src="camera.js"></script>
+<script src="voice.js"></script>
+<script src="aivideo.js"></script>
+<script src="eleven.js"></script>
+<script src="mixer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
